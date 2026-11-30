@@ -354,7 +354,7 @@ def _pip_update(cli):
 # ── uv operations (public CLIs) ──
 
 
-def _run_uv_command(cmd, expected_action):
+def _run_uv_command(cmd, expected_action, timeout=None):
     """Run a registry uv command as validated argv, never through a shell."""
     uv = _find_uv()
     if uv is None:
@@ -381,12 +381,16 @@ def _run_uv_command(cmd, expected_action):
             ),
         )
     args[0] = uv
-    # Bounded like every other package-manager call (see INSTALL_TIMEOUT_SECONDS).
-    return _run_process(args, shell=False, timeout=INSTALL_TIMEOUT_SECONDS)
+    if timeout is not None:
+        # Installs are bounded so a stalled uv cannot hang cli-hub (upstream #728).
+        return _run_process(args, shell=False, timeout=timeout)
+    return subprocess.run(args, capture_output=True, text=True, shell=False)
 
 
 def _uv_install(cli):
-    result = _run_uv_command(cli["install_cmd"], "install")
+    result = _run_uv_command(
+        cli["install_cmd"], "install", timeout=INSTALL_TIMEOUT_SECONDS
+    )
     if result is None:
         return False, _UV_INSTALL_HINT
     if result.returncode == 0:

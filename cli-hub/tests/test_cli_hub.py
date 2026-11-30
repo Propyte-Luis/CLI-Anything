@@ -1058,7 +1058,9 @@ class TestInstaller:
             subprocess.TimeoutExpired("pip install", INSTALL_TIMEOUT_SECONDS), ("", ""),
         ]
         with patch("cli_hub.installer._terminate_process_tree") as terminate:
-            success, msg = install_cli("hacker-feeds-cli")
+            success, msg = install_cli(
+                "hacker-feeds-cli", command_approver=lambda display_name, command: True
+            )
         terminate.assert_called_once_with(process)
 
         assert not success
@@ -1100,10 +1102,10 @@ class TestInstaller:
         assert success
         assert "1Password CLI" in msg
 
-    @patch("cli_hub.installer.subprocess.Popen", side_effect=FileNotFoundError(2, "No such file or directory", "brew"))
+    @patch("cli_hub.installer.subprocess.Popen")
     @patch("cli_hub.installer.subprocess.run")
     @patch("cli_hub.installer.get_cli")
-    def test_install_command_strategy_requires_approval(self, mock_get_cli, mock_run):
+    def test_install_command_strategy_requires_approval(self, mock_get_cli, mock_run, mock_popen):
         install_cmd = "brew install --cask 1password-cli"
         mock_get_cli.return_value = {
             "name": "onepassword-cli",
@@ -1121,6 +1123,7 @@ class TestInstaller:
         assert "approval is required" in msg
         assert install_cmd in msg
         mock_run.assert_not_called()
+        mock_popen.assert_not_called()
 
     @pytest.mark.parametrize(
         ("action", "command_key"),

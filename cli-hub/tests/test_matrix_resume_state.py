@@ -5,6 +5,18 @@ import json
 from cli_hub import installer
 
 
+def _patch_install(monkeypatch, install):
+    """Stub matrix member installs by name.
+
+    install_matrix installs already-approved entries through _install_cli_entry
+    (upstream #388), so patch that rather than the public install_cli.
+    """
+    monkeypatch.setattr(
+        installer, "_install_cli_entry",
+        lambda cli, **kwargs: install(cli["name"]),
+    )
+
+
 def _setup(monkeypatch, tmp_path):
     matrix = {"name": "demo", "clis": ["first", "second"], "capabilities": []}
     monkeypatch.setattr(
@@ -24,12 +36,11 @@ def _setup(monkeypatch, tmp_path):
 
 def test_resume_keeps_successful_original_members(monkeypatch, tmp_path):
     _setup(monkeypatch, tmp_path)
-    monkeypatch.setattr(
-        installer, "install_cli", lambda name: (name == "first", name)
+    _patch_install(monkeypatch, lambda name: (name == "first", name)
     )
     ok, initial = installer.install_matrix("demo")
     assert not ok
-    monkeypatch.setattr(installer, "install_cli", lambda name: (True, name))
+    _patch_install(monkeypatch, lambda name: (True, name))
     ok, resumed = installer.install_matrix("demo", resume=True)
     assert ok
     assert [row["name"] for row in resumed["results"]] == ["second"]
@@ -40,9 +51,9 @@ def test_resume_keeps_successful_original_members(monkeypatch, tmp_path):
 
 def test_case_variant_install_can_resume_by_canonical_name(monkeypatch, tmp_path):
     _setup(monkeypatch, tmp_path)
-    monkeypatch.setattr(installer, "install_cli", lambda name: (False, name))
+    _patch_install(monkeypatch, lambda name: (False, name))
     installer.install_matrix("DEMO")
-    monkeypatch.setattr(installer, "install_cli", lambda name: (True, name))
+    _patch_install(monkeypatch, lambda name: (True, name))
     ok, resumed = installer.install_matrix("demo", resume=True)
     assert ok, resumed
     assert resumed["summary"]["installed"] == 2
@@ -56,7 +67,7 @@ def test_resume_migrates_legacy_case_key(monkeypatch, tmp_path):
         {"name": "second", "status": "failed"},
     ]}
     installer.MATRIX_STATE_FILE.write_text(json.dumps({"DEMO": original}))
-    monkeypatch.setattr(installer, "install_cli", lambda name: (False, name))
+    _patch_install(monkeypatch, lambda name: (False, name))
     ok, resumed = installer.install_matrix("demo", resume=True)
     assert not ok
     assert resumed["summary"]["failed"] == 1
@@ -68,10 +79,9 @@ def test_resume_migrates_legacy_case_key(monkeypatch, tmp_path):
 
 def test_second_resume_runs_only_remaining_failure(monkeypatch, tmp_path):
     _setup(monkeypatch, tmp_path)
-    monkeypatch.setattr(installer, "install_cli", lambda name: (False, name))
+    _patch_install(monkeypatch, lambda name: (False, name))
     installer.install_matrix("demo")
-    monkeypatch.setattr(
-        installer, "install_cli", lambda name: (name == "first", name)
+    _patch_install(monkeypatch, lambda name: (name == "first", name)
     )
     installer.install_matrix("demo", resume=True)
     calls = []
@@ -80,7 +90,7 @@ def test_second_resume_runs_only_remaining_failure(monkeypatch, tmp_path):
         calls.append(name)
         return True, name
 
-    monkeypatch.setattr(installer, "install_cli", succeed)
+    _patch_install(monkeypatch, succeed)
     ok, resumed = installer.install_matrix("demo", resume=True)
     assert ok and calls == ["second"]
     saved = json.loads(installer.MATRIX_STATE_FILE.read_text())["demo"]
