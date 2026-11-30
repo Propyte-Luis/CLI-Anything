@@ -795,6 +795,37 @@ class TestCLISubprocess:
         assert r.returncode == 0
         assert os.path.basename(video) in r.stdout
 
+    def test_export_render_size_override(self, preview_video):
+        """Regression: --width/--height must finish and set the output size.
+
+        Passing width/height as melt consumer properties made melt 7.43 render
+        past the end of the project forever.
+        """
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            project_path = os.path.join(tmp_dir, "sized.mlt")
+            output = os.path.join(tmp_dir, "sized.mp4")
+
+            session = Session()
+            proj_mod.new_project(session, "hd1080p30")
+            tl_mod.add_track(session, "video", "V1")
+            clip_id = media_mod.import_media(session, preview_video)["clip_id"]
+            tl_mod.add_clip(session, clip_id, 1,
+                            in_point="00:00:00.000", out_point="00:00:02.000")
+            proj_mod.save_project(session, project_path)
+
+            r = self._run("--project", project_path, "export", "render", output,
+                          "--width", "640", "--height", "480", timeout=60)
+            assert r.returncode == 0, r.stderr
+
+            stream = media_mod.probe_media(output)["video_streams"][0]
+            assert (stream["width"], stream["height"]) == (640, 480)
+
+            # The override must not leak into the saved project's profile.
+            saved = Session()
+            proj_mod.open_project(saved, project_path)
+            profile = saved.root.find("profile")
+            assert (profile.get("width"), profile.get("height")) == ("1920", "1080")
+
     def test_preview_capture_json(self, preview_video):
         with tempfile.TemporaryDirectory() as tmp_dir:
             project_path = os.path.join(tmp_dir, "preview_source.mlt")
