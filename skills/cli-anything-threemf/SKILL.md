@@ -11,6 +11,10 @@ description: "3MF mesh geometry editor — detect and resize cylindrical holes, 
 Dimensions, hole diameters, and geometry operations use millimeters for every
 supported 3MF model unit. Saved files retain their original unit and assembly
 transforms; the JSON `info` field `unit` identifies that archive unit.
+`repair` corrects inconsistent face winding and inverted normals as well as
+duplicate vertices and degenerate faces. Its report includes `faces_reoriented`;
+the same normal repair also runs after `resize`. Separate closed solids are
+oriented independently, while nested cavity shells retain inward normals.
 
 ## Installation
 
