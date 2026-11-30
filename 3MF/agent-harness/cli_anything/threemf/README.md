@@ -108,3 +108,8 @@ MIT — See [CLI-Anything LICENSE](https://github.com/HKUDS/CLI-Anything/blob/ma
 Parsed archives retain their original model XML in memory. Moving, deleting, or
 replacing the input after parsing does not discard assemblies, build transforms,
 material resources, or extension metadata when the edited mesh is saved.
+### Coordinate fidelity
+
+Export preserves the full precision of parsed float64 vertex coordinates. Saving
+a mesh does not round coordinates to six significant digits or collapse nearby
+vertices on models translated away from the origin.
