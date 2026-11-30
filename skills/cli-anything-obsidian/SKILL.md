@@ -1,6 +1,5 @@
 ---
-name: >-
-  cli-anything-obsidian
+name: "cli-anything-obsidian"
 description: >-
   Command-line interface for Obsidian — Knowledge management and note-taking via Obsidian Local REST API. Use to list/open vaults, read/write/search notes, manage daily notes, list tags, and run Obsidian commands. Requires Obsidian running with the Local REST API plugin.
 ---
