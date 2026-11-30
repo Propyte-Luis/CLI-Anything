@@ -1517,16 +1517,25 @@ class TestExport:
         assert calls[0]["cmd"][0] == os.path.abspath(shotcut_melt)
 
     def test_render_scaling_keeps_project_profile(self, session_with_track, tmp_path, monkeypatch):
-        """A resized consumer must keep the project timing, scan mode and colours, with square pixels."""
+        """A resized render keeps the project timing, scan mode and colours, with square pixels.
+
+        The size goes into the temp MLT's <profile> (upstream #676): as consumer
+        properties, melt 7.43 never detects the end of the project.
+        """
         monkeypatch.setattr("shutil.which", lambda name: "melt")
         calls = self._capture_melt_calls(monkeypatch)
 
         export_mod.render(session_with_track, str(tmp_path / "out.mp4"), width=640, height=360)
 
         cmd = calls[0]["cmd"]
-        for arg in ("width=640", "height=360", "frame_rate_num=30000", "frame_rate_den=1001", "progressive=1",
-                    "sample_aspect_num=1", "sample_aspect_den=1", "colorspace=709"):
-            assert arg in cmd
+        assert not any(arg.startswith(("width=", "height=")) for arg in cmd)
+        profile = ET.fromstring(calls[0]["mlt"]).find("profile")
+        expected = {"width": "640", "height": "360", "sample_aspect_num": "1", "sample_aspect_den": "1",
+                    "display_aspect_num": "16", "display_aspect_den": "9", "frame_rate_num": "30000",
+                    "frame_rate_den": "1001", "progressive": "1", "colorspace": "709"}
+        assert {key: profile.get(key) for key in expected} == expected
+        # The in-memory project keeps its original size.
+        assert session_with_track.root.find("profile").get("width") != "640"
 
     def test_set_tractor_out_single_clip(self, session_with_track, dummy_file):
         """_update_tractor_out sets tractor out to match a single clip duration."""
