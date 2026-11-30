@@ -281,8 +281,25 @@ def _show_click_error(error: click.ClickException, json_mode: bool) -> None:
     error.show()
 
 
+def _tolerate_narrow_console_encoding() -> None:
+    """Keep output from crashing on consoles that cannot encode it.
+
+    Help text includes JumpServer's Chinese UI labels. On Windows a piped
+    stdout uses the ANSI code page (e.g. cp1252), where printing them raised
+    UnicodeEncodeError; substitute unencodable characters instead.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        encoding = (getattr(stream, "encoding", None) or "").lower().replace("-", "")
+        if encoding != "utf8" and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
 def cli_main():
     """Entry point for console_scripts."""
+    _tolerate_narrow_console_encoding()
     json_mode = wants_json_output()
     try:
         main(standalone_mode=False)
