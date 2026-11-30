@@ -113,3 +113,9 @@ material resources, or extension metadata when the edited mesh is saved.
 Export preserves the full precision of parsed float64 vertex coordinates. Saving
 a mesh does not round coordinates to six significant digits or collapse nearby
 vertices on models translated away from the origin.
+### Primary model selection
+
+Archives declaring a package StartPart relationship use that model part for
+inspection and edits, independent of ZIP entry order or other `.model` parts. A
+missing declared primary part raises an error rather than editing another model.
+Legacy archives without a StartPart retain the standard-path/first-model fallback.
