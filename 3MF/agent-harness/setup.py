@@ -38,6 +38,7 @@ setup(
         "numpy>=1.24.0",
         "scipy>=1.10.0",
         "trimesh>=4.0.0",
+        "networkx>=2.6",
     ],
     extras_require={
         "dev": [
