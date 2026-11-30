@@ -40,6 +40,8 @@ def _subprocess_env(tmp_path, extra=None):
     env = os.environ.copy()
     env.pop("MINIMAX_API_KEY", None)
     env["HOME"] = str(tmp_path)
+    # Path.home() reads USERPROFILE on Windows, not HOME.
+    env["USERPROFILE"] = str(tmp_path)
     pythonpath_parts = [str(HARNESS_ROOT)]
     if env.get("PYTHONPATH"):
         pythonpath_parts.append(env["PYTHONPATH"])
