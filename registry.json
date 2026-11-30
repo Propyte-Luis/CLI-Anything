@@ -364,6 +364,10 @@
         {
           "name": "CLI-Anything-Team",
           "url": "https://github.com/HKUDS/CLI-Anything"
+        },
+        {
+          "name": "Afloat16",
+          "url": "https://github.com/Afloat16"
         }
       ]
     },
