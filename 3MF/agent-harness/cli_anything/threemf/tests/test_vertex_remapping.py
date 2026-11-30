@@ -103,8 +103,11 @@ def test_repair_keeps_face_property_associations_and_report():
     mesh = MeshData("1", "groups", vertices, triangles, attributes)
     repaired, report = repair_mesh(mesh)
     np.testing.assert_array_equal(repaired.vertices, vertices[[0, 1, 3]])
-    np.testing.assert_array_equal(repaired.triangles, [[0, 1, 2], [0, 1, 2]])
-    assert repaired.triangle_attributes == attributes[:2]
+    # The duplicated face shares every edge with the first in the same direction,
+    # so normal repair (upstream #664) flips it to keep the shell consistent.
+    np.testing.assert_array_equal(repaired.triangles, [[0, 1, 2], [0, 2, 1]])
+    # Flipping a face swaps its second and third per-vertex properties too.
+    assert repaired.triangle_attributes == (attributes[0], {"pid": "8", "p1": "4", "p2": "6"})
     assert mesh.triangle_attributes == attributes
     assert report == {
         "vertices_merged": 2,
@@ -112,6 +115,7 @@ def test_repair_keeps_face_property_associations_and_report():
         "unreferenced_vertices_removed": 1,
         "final_vertex_count": 3,
         "final_triangle_count": 2,
+        "faces_reoriented": 1,
     }
 
 
@@ -140,7 +144,7 @@ def test_public_repair_preserves_archive_and_geometry(tmp_path):
     assert report["unreferenced_vertices_removed"] == 1
     reloaded = parse_3mf(str(output))
     np.testing.assert_array_equal(reloaded.meshes[0].vertices, vertices[[0, 1, 3]])
-    np.testing.assert_array_equal(reloaded.meshes[0].triangles, [[0, 1, 2], [0, 1, 2]])
+    np.testing.assert_array_equal(reloaded.meshes[0].triangles, [[0, 1, 2], [0, 2, 1]])
     assert reloaded.meshes[0].triangle_attributes == attributes[:2]
     assert reloaded.metadata == data.metadata
     with zipfile.ZipFile(output) as archive:

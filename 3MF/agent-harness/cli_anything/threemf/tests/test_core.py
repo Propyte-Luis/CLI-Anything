@@ -1406,13 +1406,18 @@ def test_cli_uses_package_startpart_and_preserves_secondary(
             'lt Extension="model" ContentType="application/vnd.ms-package'
             '.3dmanufacturing-3dmodel+xml"/></Types>',
         )
-        archive.writestr(
-            "_rels/.rels",
-            '<Relationships xmlns="http://schemas.openxmlformats.org/pack'
-            'age/2006/relationships"><Relationship Target="/3D/3dmodel.mo'
-            'del" Id="rel0" Type="http://schemas.microsoft.com/3dmanufact'
-            'uring/2013/01/3dmodel"/></Relationships>',
-        )
+    parsed = parser_mod.parse_3mf(str(source))
+    assert parsed.model_path == primary_path
+    info = CliRunner().invoke(cli, ["--json", "info", str(source)])
+    assert info.exit_code == 0, info.output
+    assert json.loads(info.output)["objects"][0]["name"] == "primary"
+    repaired = CliRunner().invoke(
+        cli, ["--json", "repair", str(source), "-o", str(output)]
+    )
+    assert repaired.exit_code == 0, repaired.output
+    with zipfile.ZipFile(output) as archive:
+        assert archive.read(secondary_path) == secondary_xml
+    assert parser_mod.parse_3mf(str(output)).meshes[0].name == "primary"
 
 
 @pytest.mark.parametrize("source_action", ["delete", "replace"])
@@ -1474,6 +1479,18 @@ def test_repair_cli_preserves_assembly_when_source_removed(
         return result
 
     monkeypatch.setattr(repair, "repair_mesh", repair_then_remove_source)
+    result = CliRunner().invoke(
+        cli, ["--json", "repair", str(source), "-o", str(output)]
+    )
+    assert result.exit_code == 0, result.output
+    actual = _model_root(output)
+    ns = {"c": parser_mod.NS_CORE}
+    assert ET.tostring(actual.find("c:build", ns)) == ET.tostring(
+        expected.find("c:build", ns)
+    )
+    assert actual.find("c:resources/c:object[@id='2']", ns) is not None
+
+
 def test_write_preserves_thin_mesh_geometry_at_large_offset(tmp_path):
     vertices = np.array(
         [
@@ -1552,12 +1569,6 @@ def test_repair_cli_does_not_collapse_translated_thin_mesh(tmp_path):
         cli, ["--json", "repair", str(source), "-o", str(output)]
     )
     assert result.exit_code == 0, result.output
-    actual = _model_root(output)
-    ns = {"c": parser_mod.NS_CORE}
-    assert ET.tostring(actual.find("c:build", ns)) == ET.tostring(
-        expected.find("c:build", ns)
-    )
-    assert actual.find("c:resources/c:object[@id='2']", ns) is not None
     after = backend.compute_mesh_stats(
         parser_mod.parse_3mf(str(output)).meshes[0]
     )
@@ -1567,18 +1578,6 @@ def test_repair_cli_does_not_collapse_translated_thin_mesh(tmp_path):
     assert after["volume_mm3"] == pytest.approx(
         before["volume_mm3"], rel=1e-12
     )
-    parsed = parser_mod.parse_3mf(str(source))
-    assert parsed.model_path == primary_path
-    info = CliRunner().invoke(cli, ["--json", "info", str(source)])
-    assert info.exit_code == 0, info.output
-    assert json.loads(info.output)["objects"][0]["name"] == "primary"
-    repaired = CliRunner().invoke(
-        cli, ["--json", "repair", str(source), "-o", str(output)]
-    )
-    assert repaired.exit_code == 0, repaired.output
-    with zipfile.ZipFile(output) as archive:
-        assert archive.read(secondary_path) == secondary_xml
-    assert parser_mod.parse_3mf(str(output)).meshes[0].name == "primary"
 
 
 def test_missing_declared_startpart_does_not_edit_another_model(tmp_path):
