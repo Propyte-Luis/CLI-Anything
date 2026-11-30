@@ -181,7 +181,7 @@ Export/render commands.
 
 | Command | Description |
 |---------|-------------|
-| `png` | Render the document to PNG |
+| `png` | Render the document to PNG with Inkscape |
 | `svg` | Export the document as SVG |
 | `pdf` | Export the document as PDF (requires Inkscape) |
 | `presets` | List export presets |
