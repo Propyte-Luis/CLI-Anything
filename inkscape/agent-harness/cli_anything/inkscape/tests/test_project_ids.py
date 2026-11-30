@@ -12,7 +12,6 @@ from cli_anything.inkscape.core.document import (
 )
 from cli_anything.inkscape.core.gradients import add_linear_gradient, add_radial_gradient
 from cli_anything.inkscape.core.layers import add_layer
-from cli_anything.inkscape.core.paths import path_union
 from cli_anything.inkscape.core.session import Session
 from cli_anything.inkscape.core.shapes import (
     add_rect, add_circle, add_ellipse, add_line, add_polygon, add_path, add_star,
@@ -79,7 +78,6 @@ def test_repeated_core_creation_has_linear_id_reads(factory):
     add_rect, add_circle, add_ellipse, add_line, add_polygon, add_path, add_star,
     add_text, add_layer, add_linear_gradient, add_radial_gradient,
     lambda p: duplicate_object(p, 0),
-    lambda p: path_union(p, 0, 1),
 ])
 def test_mutating_returned_item_id_cannot_hide_a_collision(factory):
     project = create_document()

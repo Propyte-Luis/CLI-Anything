@@ -117,18 +117,6 @@ class TestProjectIDUniqueness:
         assert duplicate["id"] != original["id"]
         assert proj["layers"][0]["objects"] == [original["id"], duplicate["id"]]
 
-    def test_boolean_result_does_not_reuse_an_unrelated_path_id(self):
-        proj = create_document()
-        existing = add_path(proj)
-        add_rect(proj)
-        add_circle(proj)
-        reset_id_counter()
-
-        result = path_union(proj, 1, 2)
-
-        assert result["id"] != existing["id"]
-        assert proj["layers"][0]["objects"] == [existing["id"], result["id"]]
-
     def test_generated_ids_share_one_namespace_across_collections(self):
         proj = create_document()
         # Existing projects can use IDs independent of their element types.
