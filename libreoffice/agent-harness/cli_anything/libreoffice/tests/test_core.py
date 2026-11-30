@@ -708,6 +708,23 @@ class TestCalc:
         root_tag = root_tag[:root_tag.index(">")]
         assert 'xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2"' in root_tag
 
+    @pytest.mark.parametrize("stored", [
+        "SUM(A1:A1)", "=SUM(A1:A1)", "of:=SUM(A1:A1)", "oooc:=SUM(A1:A1)",
+    ])
+    def test_formula_written_with_single_prefix_and_equals(self, stored):
+        """Regression for #712 (Err:509): whatever shape the formula is stored
+        in, content.xml must hold exactly ``of:=<expression>``."""
+        proj = self._make_doc()
+        set_cell(proj, "A1", "1", cell_type="float")
+        proj["sheets"][0]["cells"]["A2"] = {"value": "0", "formula": stored}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "formula.ods")
+            to_ods(proj, path)
+            content_xml = parse_odf(path)["content_xml"]
+
+        assert 'table:formula="of:=SUM(A1:A1)"' in content_xml
+
     def test_get_cell(self):
         proj = self._make_doc()
         set_cell(proj, "A1", "Test")

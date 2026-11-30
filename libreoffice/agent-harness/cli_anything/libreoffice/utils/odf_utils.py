@@ -75,6 +75,25 @@ def _nsattr(prefix: str, local: str) -> str:
     return f"{{{ODF_NS[prefix]}}}{local}"
 
 
+def _normalize_formula_for_write(formula) -> str:
+    """Return the formula body for a table:formula attribute value.
+
+    Project state stores formulas in several shapes ("SUM(B2:B7)",
+    "=SUM(B2:B7)", or with a namespace prefix left over from an import).
+    ODF requires the attribute value to be "<prefix>:=<expression>", so
+    strip any existing prefix and make sure the "=" is present; otherwise
+    LibreOffice reports Err:509. (Adapted from upstream PR #714.)
+    """
+    body = str(formula).strip()
+    for prefix in ("of:", "oooc:"):
+        if body.startswith(prefix):
+            body = body[len(prefix):]
+            break
+    if not body.startswith("="):
+        body = "=" + body
+    return body
+
+
 def create_content_xml(doc_type: str, project: Dict[str, Any]) -> str:
     """Create content.xml for an ODF document from a project dict."""
     _register_namespaces()
@@ -356,7 +375,8 @@ def _build_calc_content(root: ET.Element, auto_styles: ET.Element,
                     display_value = str(value)
                     if "formula" in cell_data:
                         cell_elem.set(_nsattr("table", "formula"),
-                                      f"{ODF_FORMULA_PREFIX}:{cell_data['formula']}")
+                                      f"{ODF_FORMULA_PREFIX}:"
+                                      f"{_normalize_formula_for_write(cell_data['formula'])}")
                         cell_elem.set(_nsattr("office", "value-type"), "float")
                     elif cell_data.get("type") == "float":
                         cell_elem.set(_nsattr("office", "value-type"), "float")

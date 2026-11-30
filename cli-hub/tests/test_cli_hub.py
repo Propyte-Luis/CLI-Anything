@@ -2028,6 +2028,7 @@ class TestCLI:
         assert "dreamina" in result.output
         assert "cli-hub launch jimeng" in result.output
 
+    @patch("cli_hub.cli.sys.platform", "linux")
     @patch("cli_hub.cli.track_first_run")
     @patch("cli_hub.cli.track_visit")
     @patch("cli_hub.cli.detect_invocation_context")
@@ -2035,10 +2036,27 @@ class TestCLI:
     @patch("cli_hub.cli.os.execvp")
     @patch("cli_hub.cli.get_cli", return_value=JIMENG_CLI)
     def test_launch_execs_entry_point(self, mock_get, mock_execvp, mock_which, mock_detect, mock_visit, mock_first_run):
-        """launch execs the CLI entry point, passing through extra args."""
+        """On POSIX, launch execs the CLI entry point, passing through extra args."""
         mock_detect.return_value = self.human_detection
         result = self.runner.invoke(main, ["launch", "jimeng", "login"])
         mock_execvp.assert_called_once_with("dreamina", ["dreamina", "login"])
+
+    @patch("cli_hub.cli.sys.platform", "win32")
+    @patch("cli_hub.cli.track_first_run")
+    @patch("cli_hub.cli.track_visit")
+    @patch("cli_hub.cli.detect_invocation_context")
+    @patch("cli_hub.cli.shutil.which", return_value=r"C:\Tools\dreamina.exe")
+    @patch("cli_hub.cli.os.execvp")
+    @patch("cli_hub.cli.subprocess.Popen")
+    @patch("cli_hub.cli.get_cli", return_value=JIMENG_CLI)
+    def test_launch_waits_on_child_on_windows(self, mock_get, mock_popen, mock_execvp, mock_which, mock_detect, mock_visit, mock_first_run):
+        """On Windows, launch keeps the launcher attached and forwards the child's exit code."""
+        mock_detect.return_value = self.human_detection
+        mock_popen.return_value.wait.return_value = 3
+        result = self.runner.invoke(main, ["launch", "jimeng", "login"])
+        mock_popen.assert_called_once_with([r"C:\Tools\dreamina.exe", "login"])
+        mock_execvp.assert_not_called()
+        assert result.exit_code == 3
 
     @patch("cli_hub.cli.track_first_run")
     @patch("cli_hub.cli.track_visit")

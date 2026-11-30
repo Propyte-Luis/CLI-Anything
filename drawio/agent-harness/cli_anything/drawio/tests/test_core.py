@@ -939,8 +939,7 @@ class TestWorkflows:
             os.unlink(path)
 
 
-# =====================================================================
-
+# ============================================================================
 # draw.io backend invocation
 # (regression: Windows Electron sandbox + child output decoding)
 # ============================================================================
@@ -1058,7 +1057,8 @@ class TestDrawioBackend:
             drawio_backend.export_diagram(
                 str(src), str(tmp_path / "nope.png"), fmt="png", overwrite=True,
             )
-=======
+
+
 class TestUserObjectCells:
     """draw.io saves a shape with a link/tooltip/data as <UserObject id=..>
     wrapping an id-less <mxCell>; those shapes must be visible and addressable."""
