@@ -40,5 +40,9 @@ def merge_files(paths: List[str]) -> List[LogMessage]:
     for path in paths:
         all_msgs.extend(parse_file(path))
     missing_timestamp = datetime.min.replace(tzinfo=timezone.utc)
-    all_msgs.sort(key=lambda m: (m.timestamp or missing_timestamp, m.sequence))
+    all_msgs.sort(key=lambda m: (
+        m.timestamp or missing_timestamp,
+        m.timestamp_ms or 0,
+        m.sequence,
+    ))
     return all_msgs
