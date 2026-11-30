@@ -15,7 +15,7 @@ def invoke(project, *args):
 
 @pytest.fixture
 def project(tmp_path):
-    (tmp_path / "project.godot").write_text('[application]\nconfig/name="Syntax"\n')
+    (tmp_path / "project.godot").write_text('[application]\nconfig/name="Syntax"\n', encoding="utf-8")
     return tmp_path
 
 
@@ -46,12 +46,12 @@ def test_commented_header_keeps_quoted_semicolon_and_original_bytes(project, suf
 def test_escaped_node_name_rejects_logical_duplicate_without_writing(project, encoded, name):
     scene = project / "main.tscn"
     original = '[gd_scene format=3]\n[node name="Root" type="Node"]\n' + f'[node name="{encoded}" type="Node" parent="."]\n'
-    scene.write_text(original)
+    scene.write_text(original, encoding="utf-8")
     assert invoke(project, "read", "main.tscn")["nodes"][1]["name"] == name
     result = invoke(project, "add-node", "main.tscn", "--name", name, "--type", "Node")
     assert result["status"] == "error"
     assert "already exists" in result["message"]
-    assert scene.read_text() == original
+    assert scene.read_text(encoding="utf-8") == original
 
 
 def test_escaped_parent_resource_path_and_resource_id_resolve(project):
@@ -59,7 +59,7 @@ def test_escaped_parent_resource_path_and_resource_id_resolve(project):
         '[gd_scene format=3]\n[node name="Child" type="Node"]\n'
         '[node name="Branch" type="Node" parent="."]\n'
         '[node name="Leaf" type="Node" parent="Br\\u0061nch"]\n'
-    )
+    , encoding="utf-8")
     scene = project / "main.tscn"
     original = (
         '[gd_scene load_steps=2 format=3]\n'
@@ -67,10 +67,10 @@ def test_escaped_parent_resource_path_and_resource_id_resolve(project):
         '[node name="Root" type="Node"]\n'
         '[node name="Sub" parent="." instance=ExtResource("\\u0031")] ; nested\n'
     )
-    scene.write_text(original)
+    scene.write_text(original, encoding="utf-8")
     result = invoke(project, "add-node", "main.tscn", "--name", "New", "--type", "Node", "--parent", "Sub/Branch/Leaf")
     assert result["status"] == "ok"
-    assert scene.read_text().startswith(original)
+    assert scene.read_text(encoding="utf-8").startswith(original)
 
 
 @pytest.mark.parametrize("encoded,decoded", [
@@ -79,7 +79,7 @@ def test_escaped_parent_resource_path_and_resource_id_resolve(project):
 ])
 def test_read_scene_decodes_godot_escapes_without_python_literal_evaluation(project, encoded, decoded):
     scene = project / "main.tscn"
-    scene.write_text(f'[gd_scene format=3]\n[node name="Root" type="Node" custom="{encoded}"] ; comment\n')
+    scene.write_text(f'[gd_scene format=3]\n[node name="Root" type="Node" custom="{encoded}"] ; comment\n', encoding="utf-8")
     assert invoke(project, "read", "main.tscn")["nodes"][0]["custom"] == decoded
 
 
@@ -90,8 +90,8 @@ def test_read_scene_decodes_godot_escapes_without_python_literal_evaluation(proj
 def test_invalid_unicode_header_is_reported_without_writing(project, encoded):
     scene = project / "main.tscn"
     original = '[gd_scene format=3]\n[node name="Root" type="Node"]\n' + f'[node name="{encoded}" type="Node" parent="."]\n'
-    scene.write_text(original)
+    scene.write_text(original, encoding="utf-8")
     assert invoke(project, "read", "main.tscn")["status"] == "error"
     result = invoke(project, "add-node", "main.tscn", "--name", "Child", "--type", "Node")
     assert result["status"] == "error"
-    assert scene.read_text() == original
+    assert scene.read_text(encoding="utf-8") == original
