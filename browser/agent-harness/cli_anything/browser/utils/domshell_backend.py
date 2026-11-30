@@ -472,12 +472,10 @@ def _parse_execute_result(result: Any, command: str) -> dict:
                 role = ""
                 path = line_str
                 
-            is_directory = False
-            if name.endswith("/"):
-                name = name[:-1]
-                is_directory = True
-            if path.endswith("/"):
-                path = path[:-1]
+            # DOMShell marks containers with a trailing slash on the name or the path.
+            is_directory = name.endswith("/") or path.endswith("/")
+            name = name.rstrip("/") or name
+            path = path.rstrip("/") or path
                 
             entry = {"name": name, "role": role, "path": path}
             if is_directory:
